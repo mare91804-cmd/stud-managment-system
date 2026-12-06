@@ -1,0 +1,29 @@
+{
+  "name": "student-management-system",
+  "version": "1.0.0",
+  "description": "Production-ready Student Management System with 5 Roles, RBAC, and PostgreSQL",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "init-db": "node database/init-db.js",
+    "test": "node tests/api.test.js"
+  },
+  "keywords": [
+    "student-management",
+    "express",
+    "postgresql",
+    "rbac",
+    "internship-project"
+  ],
+  "author": "Internship Project Developer",
+  "license": "ISC",
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.13.1"
+  }
+}

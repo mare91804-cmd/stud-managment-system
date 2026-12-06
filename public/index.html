@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Management System (SMS) - Enterprise Internship Edition</title>
+  <link rel="stylesheet" href="css/styles.css?v=20261205">
+</head>
+<body>
+
+  <!-- Top Active Role & Switch Bar -->
+  <div class="role-switch-bar">
+    <div class="current-user-info">
+      <span>Signed in as: <strong id="currentUserName">Loading...</strong></span>
+      <span class="role-badge" id="currentUserRoleBadge">Role</span>
+      <span id="currentUserDept" style="color: #93c5fd;"></span>
+    </div>
+    <div class="quick-role-selector">
+      <label for="demoRoleSelect" style="color:#cbd5e1; margin:0; font-size:12px;">Quick Demo Switch:</label>
+      <select id="demoRoleSelect">
+        <option value="admin@sms.edu">Admin (Full Control)</option>
+        <option value="registrar@sms.edu">Registrar (Student Lifecycle)</option>
+        <option value="teacher.smith@sms.edu">Teacher (Grade Entry)</option>
+        <option value="head.se@sms.edu">Department Head (SE Dept)</option>
+        <option value="student.abebe@sms.edu">Student (Self Portal)</option>
+      </select>
+      <button class="btn primary" id="switchRoleBtn" style="padding: 4px 10px; font-size: 12px;">Switch Role</button>
+      <button class="btn outline" id="themeToggleBtn" type="button" title="Toggle Dark/Light Theme" style="padding: 4px 10px; font-size: 12px; color:white; border-color:rgba(255,255,255,0.3);">🌙 Dark</button>
+      <button class="btn outline" id="logoutBtn" style="padding: 4px 10px; font-size: 12px; color:white; border-color:rgba(255,255,255,0.3);">Logout</button>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="brand-wrapper">
+      <h2>🎓 Student Management System</h2>
+      <button class="nav-toggle" id="navToggleBtn" type="button" aria-label="Toggle navigation menu" aria-expanded="false">☰</button>
+    </div>
+    <nav id="mainNav">
+      <a href="#dashboard" class="nav-link active" data-section="dashboard">Dashboard</a>
+      <a href="#records" class="nav-link" data-section="records" id="navRecords">Student Records</a>
+      <a href="#rankings" class="nav-link" data-section="rankings">Rankings 🏆</a>
+      <a href="#announcements" class="nav-link" data-section="announcements">Notice Board 📢</a>
+      <a href="#grades" class="nav-link role-only teacher-admin" data-section="grades" id="navGrades">Grade Management</a>
+      <a href="#reports" class="nav-link" data-section="reports">Reports & Analytics</a>
+      <a href="#users" class="nav-link role-only admin-only" data-section="users" id="navUsers">User Accounts</a>
+      <a href="#transcript" class="nav-link role-only student-only" data-section="transcript" id="navTranscript">My Transcript</a>
+      <a href="#about" class="nav-link" data-section="about">About / SRS</a>
+    </nav>
+  </header>
+
+  <!-- Main Container -->
+  <main class="container">
+
+    <!-- Hero Overview -->
+    <section class="hero">
+      <div>
+        <p class="tag" id="heroPortalTag">STUDENT INFORMATION PORTAL</p>
+        <h1 id="heroTitle">Manage Students Smarter</h1>
+        <p id="heroSubtitle">Enterprise PostgreSQL-backed student information system with RBAC for Admin, Registrar, Teacher, Department Head, and Student.</p>
+        <div class="hero-actions">
+          <button class="btn primary role-only registrar-admin" id="heroRegisterBtn" onclick="openStudentModal()">+ Register Student</button>
+          <button class="btn outline role-only teacher-admin" id="heroGradeBtn" onclick="openGradeModal()" style="color:white; border-color:white;">+ Enter Grades</button>
+          <a class="btn outline" href="#rankings" style="color:white; border-color:white;">View Rankings</a>
+        </div>
+      </div>
+      <div class="hero-icon">🎓</div>
+    </section>
+
+    <!-- Global Dashboard Stats -->
+    <section class="stats" id="dashboardStats">
+      <div class="stat-card">
+        <span>Total Students</span>
+        <h2 id="statTotalStudents">0</h2>
+      </div>
+      <div class="stat-card">
+        <span>Departments</span>
+        <h2 id="statTotalDepartments">0</h2>
+      </div>
+      <div class="stat-card">
+        <span>Average Mark</span>
+        <h2 id="statAverageMark">0.0</h2>
+      </div>
+      <div class="stat-card">
+        <span>Passing Rate</span>
+        <h2 id="statPassRate">0%</h2>
+      </div>
+    </section>
+
+    <!-- Campus Announcements & Notice Board -->
+    <section class="panel" id="sectionAnnouncements">
+      <div class="panel-header">
+        <div>
+          <h2>Campus Notice Board & Announcements 📢</h2>
+          <p class="desc">Institutional circulars, examination deadlines, and department alerts.</p>
+        </div>
+        <div>
+          <button class="btn primary role-only admin-head" onclick="openAnnouncementModal()">+ Post Notice</button>
+        </div>
+      </div>
+
+      <div id="announcementsGrid" class="announcements-grid">
+        <p style="color:#64748b;">Loading notices...</p>
+      </div>
+    </section>
+
+    <!-- Student Records Panel (FR-03 to FR-07) -->
+    <section class="panel" id="sectionRecords">
+      <div class="panel-header">
+        <div>
+          <h2>Student Records Directory</h2>
+          <p class="desc">Search, filter, and manage registered student profiles with soft deletion (BR-03).</p>
+        </div>
+        <div>
+          <button class="btn primary role-only registrar-admin" onclick="openStudentModal()">+ Add New Student</button>
+        </div>
+      </div>
+
+      <!-- Search & Filters -->
+      <div class="controls-bar">
+        <div class="search-input-wrapper">
+          <input type="text" id="searchInput" placeholder="🔍 Search by Student ID, name, or department...">
+        </div>
+        <select class="filter-select" id="departmentFilter">
+          <option value="">All Departments</option>
+        </select>
+        <select class="filter-select" id="statusFilter">
+          <option value="">All Statuses</option>
+          <option value="Active">Active</option>
+          <option value="Graduated">Graduated</option>
+          <option value="Inactive">Inactive</option>
+        </select>
+        <label class="role-only registrar-admin checkbox-inline">
+          <input type="checkbox" id="includeDeletedCheckbox" style="width:auto;"> Include Deleted (Archive)
+        </label>
+        <button class="btn outline export-csv-btn" onclick="exportStudentsToCSV()">📥 Export CSV</button>
+      </div>
+
+      <!-- Student Records Table -->
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Student ID</th>
+              <th>Full Name</th>
+              <th>Department</th>
+              <th>Academic Year</th>
+              <th>Average Mark</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="studentTableBody">
+            <tr><td colspan="7" style="text-align:center;">Loading records...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Rankings Panel (BR-02: Department-Based Dense Ranking) -->
+    <section class="panel" id="sectionRankings">
+      <div class="panel-header">
+        <div>
+          <h2>Student Rankings 🏆</h2>
+          <p class="desc">Department-based ranking using PostgreSQL DENSE_RANK() window function based on average marks.</p>
+        </div>
+        <div class="controls-bar" style="margin: 0;">
+          <select class="filter-select" id="rankingDeptFilter">
+            <option value="">All Departments</option>
+          </select>
+          <button class="btn outline" onclick="exportRankingsToCSV()">📥 Export CSV</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Dept Rank</th>
+              <th>Student ID</th>
+              <th>Full Name</th>
+              <th>Department</th>
+              <th>Graded Courses</th>
+              <th>Average Mark (0-100)</th>
+              <th>Performance Standing</th>
+            </tr>
+          </thead>
+          <tbody id="rankingTableBody">
+            <tr><td colspan="7" style="text-align:center;">Loading rankings...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Grade Management Panel (Teacher & Admin Only) -->
+    <section class="panel role-only teacher-admin" id="sectionGrades">
+      <div class="panel-header">
+        <div>
+          <h2>Grade Management & Course Rosters (BR-01)</h2>
+          <p class="desc">Enter and review academic marks on a 100-point scale. Automatically computes letter grades.</p>
+        </div>
+        <div>
+          <button class="btn success" onclick="openGradeModal()">+ Enter New Grade</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Student</th>
+              <th>Course</th>
+              <th>Credits</th>
+              <th>Semester / Period</th>
+              <th>Mark (0-100)</th>
+              <th>Letter Grade</th>
+              <th>Recorded By</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="gradesTableBody">
+            <tr><td colspan="8" style="text-align:center;">Loading grade records...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Student Self-Service Transcript Panel (Student Role) -->
+    <section class="panel role-only student-only" id="sectionTranscript">
+      <div class="panel-header">
+        <div>
+          <h2>Official Student Academic Transcript</h2>
+          <p class="desc">Your complete verified grade record and departmental standing.</p>
+        </div>
+        <div>
+          <button class="btn outline" onclick="window.print()">🖨️ Print Transcript</button>
+        </div>
+      </div>
+
+      <div class="transcript-card" id="studentTranscriptCard">
+        <div class="transcript-header">
+          <div>
+            <h3 id="transcriptStudentName" style="margin:0; font-size:22px; color:var(--primary);">Loading...</h3>
+            <p style="margin:4px 0 0; color:var(--text-muted);" id="transcriptStudentMeta">ID: -- | Dept: --</p>
+          </div>
+          <div style="text-align:right;">
+            <span style="font-size:12px; color:var(--text-muted); display:block;">Overall Department Rank</span>
+            <span class="rank-badge rank-1" id="transcriptStudentRank" style="width:36px; height:36px; font-size:16px;">#1</span>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Course Code</th>
+                <th>Course Title</th>
+                <th>Credits</th>
+                <th>Semester</th>
+                <th>Mark (0-100)</th>
+                <th>Grade</th>
+              </tr>
+            </thead>
+            <tbody id="transcriptTableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="transcript-summary">
+          <div>
+            <strong>Total Credits Completed: </strong><span id="transcriptCredits">0</span>
+          </div>
+          <div>
+            <strong>Cumulative Average Mark: </strong><span id="transcriptAverage" style="font-size:18px; color:var(--primary-light); font-weight:800;">0.00</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Department Head Analytics & Reports -->
+    <section class="panel" id="sectionReports">
+      <div class="panel-header">
+        <div>
+          <h2>Institutional Analytics & Department Breakdown</h2>
+          <p class="desc">Comparative statistics across institutional colleges and departments.</p>
+        </div>
+        <div class="panel-actions">
+          <button class="btn outline" onclick="exportReportsToCSV()">📥 Export CSV</button>
+          <button class="btn outline" onclick="window.print()">🖨️ Export / Print Report</button>
+        </div>
+      </div>
+
+      <!-- Visual Department Performance Chart -->
+      <div id="departmentChartContainer" class="dept-chart-grid"></div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Department Code</th>
+              <th>Department Name</th>
+              <th>Active Students</th>
+              <th>Department Average Mark</th>
+              <th>Passing Marks (>=50)</th>
+              <th>Failing Marks (<50)</th>
+            </tr>
+          </thead>
+          <tbody id="departmentPerformanceBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Admin User Accounts Management Panel -->
+    <section class="panel role-only admin-only" id="sectionUsers">
+      <div class="panel-header">
+        <div>
+          <h2>System User Accounts & RBAC Matrix</h2>
+          <p class="desc">Administer authenticated institutional users across the 5 system roles.</p>
+        </div>
+        <div>
+          <button class="btn primary" onclick="openUserModal()">+ Create User Account</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Full Name</th>
+              <th>Email Address</th>
+              <th>Role</th>
+              <th>Department</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="usersTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- About & SRS Project Information -->
+    <section class="panel" id="sectionAbout">
+      <h2>About This Project & SRS Architecture</h2>
+      <p class="desc">Engineering details for University Internship & Portfolio Review.</p>
+      
+      <div style="margin: 20px 0;">
+        <h4 style="margin:0 0 10px;">Implemented Business Rules:</h4>
+        <ul style="padding-left: 20px; color:#334155;">
+          <li><strong>BR-01 (100-Point Grading System):</strong> Strict PostgreSQL CHECK constraint <code>mark BETWEEN 0 AND 100</code> with letter grade evaluation.</li>
+          <li><strong>BR-02 (Department-Based Ranking):</strong> Window function <code>DENSE_RANK() OVER (PARTITION BY department_id ORDER BY AVG(mark) DESC)</code> so ties share identical ranks.</li>
+          <li><strong>BR-03 (Soft Deletion):</strong> When a student record is removed, <code>is_active = FALSE</code> and <code>deleted_at = NOW()</code> preserving audit compliance and historical grades.</li>
+          <li><strong>BR-04 (Role-Based Access Control):</strong> Strict server-side JWT RBAC for Admin, Registrar, Teacher, Department Head, and Student.</li>
+        </ul>
+      </div>
+
+      <h4>Technologies Used</h4>
+      <div class="technology-list" style="display:flex; gap:10px; flex-wrap:wrap; margin-top:10px;">
+        <span style="background:#eaf2fb; color:#183b65; padding:6px 12px; border-radius:20px; font-weight:bold; font-size:13px;">HTML5</span>
+        <span style="background:#eaf2fb; color:#183b65; padding:6px 12px; border-radius:20px; font-weight:bold; font-size:13px;">CSS3 (Responsive)</span>
+        <span style="background:#eaf2fb; color:#183b65; padding:6px 12px; border-radius:20px; font-weight:bold; font-size:13px;">Vanilla JavaScript (ES6+)</span>
+        <span style="background:#eaf2fb; color:#183b65; padding:6px 12px; border-radius:20px; font-weight:bold; font-size:13px;">Node.js & Express</span>
+        <span style="background:#eaf2fb; color:#183b65; padding:6px 12px; border-radius:20px; font-weight:bold; font-size:13px;">PostgreSQL 17</span>
+        <span style="background:#eaf2fb; color:#183b65; padding:6px 12px; border-radius:20px; font-weight:bold; font-size:13px;">JWT & Bcrypt</span>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal: Add / Edit Student (FR-03 & FR-06) -->
+  <div class="modal-overlay" id="studentModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="studentModalTitle">Register New Student</h3>
+        <button class="close-modal-btn" onclick="closeStudentModal()">&times;</button>
+      </div>
+      <form id="studentForm">
+        <input type="hidden" id="studentEditId">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="modalStudentId">Student ID *</label>
+            <input type="text" id="modalStudentId" placeholder="e.g. SE005" required>
+          </div>
+          <div class="form-group">
+            <label for="modalFullName">Full Name *</label>
+            <input type="text" id="modalFullName" placeholder="e.g. John Doe" required>
+          </div>
+          <div class="form-group">
+            <label for="modalDepartment">Department *</label>
+            <select id="modalDepartment" required>
+              <option value="">Select department</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="modalAcademicYear">Academic Year *</label>
+            <select id="modalAcademicYear" required>
+              <option value="">Select year</option>
+              <option value="1st Year">1st Year</option>
+              <option value="2nd Year">2nd Year</option>
+              <option value="3rd Year">3rd Year</option>
+              <option value="4th Year">4th Year</option>
+              <option value="5th Year">5th Year</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="modalEmail">Email Address</label>
+            <input type="email" id="modalEmail" placeholder="student@sms.edu">
+          </div>
+          <div class="form-group">
+            <label for="modalPhone">Phone Number</label>
+            <input type="text" id="modalPhone" placeholder="+251 9...">
+          </div>
+          <div class="form-group" id="initialMarkGroup">
+            <label for="modalInitialMark">Initial Mark (0–100)</label>
+            <input type="number" id="modalInitialMark" min="0" max="100" step="0.1" placeholder="Optional grade mark">
+          </div>
+          <div class="form-group">
+            <label for="modalStatus">Status</label>
+            <select id="modalStatus">
+              <option value="Active">Active</option>
+              <option value="Graduated">Graduated</option>
+              <option value="Inactive">Inactive</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn primary" id="saveStudentBtn">Save Student</button>
+          <button type="button" class="btn outline" onclick="closeStudentModal()">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Enter / Edit Grade (BR-01, FR-08) -->
+  <div class="modal-overlay" id="gradeModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Record Student Grade (0–100 Scale)</h3>
+        <button class="close-modal-btn" onclick="closeGradeModal()">&times;</button>
+      </div>
+      <form id="gradeForm">
+        <div class="form-grid">
+          <div class="form-group full-width">
+            <label for="gradeStudentSelect">Student *</label>
+            <select id="gradeStudentSelect" required>
+              <option value="">Select student</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="gradeCourseSelect">Course *</label>
+            <select id="gradeCourseSelect" required>
+              <option value="">Select course</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="gradePeriodSelect">Academic Period *</label>
+            <select id="gradePeriodSelect" required>
+              <option value="">Select semester</option>
+            </select>
+          </div>
+          <div class="form-group full-width">
+            <label for="gradeMarkInput">Numerical Mark (0.00 – 100.00) *</label>
+            <div class="mark-input-row">
+              <input type="number" id="gradeMarkInput" min="0" max="100" step="0.01" placeholder="e.g. 92.5" required>
+              <span id="gradePreviewBadge" class="grade-badge grade-preview-empty">--</span>
+            </div>
+            <small style="color:var(--text-muted); margin-top:4px; display:block;">
+              Strict validation BR-01: Rejects numbers &lt; 0 or &gt; 100.
+            </small>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn success">Save Grade</button>
+          <button type="button" class="btn outline" onclick="closeGradeModal()">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Create User Account (Admin Only) -->
+  <div class="modal-overlay" id="userModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Create Institutional User Account</h3>
+        <button class="close-modal-btn" onclick="closeUserModal()">&times;</button>
+      </div>
+      <form id="userForm">
+        <div class="form-grid">
+          <div class="form-group full-width">
+            <label for="userFullName">Full Name *</label>
+            <input type="text" id="userFullName" placeholder="e.g. Dr. John Carter" required>
+          </div>
+          <div class="form-group">
+            <label for="userEmail">Email Address *</label>
+            <input type="email" id="userEmail" placeholder="user@sms.edu" required>
+          </div>
+          <div class="form-group">
+            <label for="userPassword">Initial Password *</label>
+            <input type="password" id="userPassword" placeholder="Minimum 6 characters" required>
+          </div>
+          <div class="form-group">
+            <label for="userRoleSelect">Role *</label>
+            <select id="userRoleSelect" required>
+              <option value="Admin">Administrator</option>
+              <option value="Registrar">Registrar</option>
+              <option value="Teacher">Teacher</option>
+              <option value="Department Head">Department Head</option>
+              <option value="Student">Student</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="userDeptSelect">Department</label>
+            <select id="userDeptSelect">
+              <option value="">None / Institution-wide</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn primary">Create Account</button>
+          <button type="button" class="btn outline" onclick="closeUserModal()">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Post Announcement -->
+  <div class="modal-overlay" id="announcementModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Post Campus Notice / Announcement</h3>
+        <button class="close-modal-btn" onclick="closeAnnouncementModal()">&times;</button>
+      </div>
+      <form id="announcementForm">
+        <div class="form-grid">
+          <div class="form-group full-width">
+            <label for="announcementTitle">Notice Title *</label>
+            <input type="text" id="announcementTitle" placeholder="e.g. Midterm Examination Schedule" required>
+          </div>
+          <div class="form-group">
+            <label for="announcementPriority">Priority Level *</label>
+            <select id="announcementPriority" required>
+              <option value="General">General Notice</option>
+              <option value="Academic">Academic Notice</option>
+              <option value="Urgent">Urgent / Important</option>
+            </select>
+          </div>
+          <div class="form-group" id="announcementDeptGroup">
+            <label for="announcementDept">Target Department</label>
+            <select id="announcementDept">
+              <option value="">All Departments (Institution-Wide)</option>
+            </select>
+          </div>
+          <div class="form-group full-width">
+            <label for="announcementContent">Notice Details / Message *</label>
+            <textarea id="announcementContent" rows="4" placeholder="Enter notice details..." required></textarea>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn primary">Publish Notice</button>
+          <button type="button" class="btn outline" onclick="closeAnnouncementModal()">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Student Quick Profile & Transcript -->
+  <div class="modal-overlay" id="studentProfileModal">
+    <div class="modal-card modal-card-lg">
+      <div class="modal-header">
+        <h3 id="profileModalTitle">Student Academic Profile</h3>
+        <button class="close-modal-btn" onclick="closeStudentProfileModal()">&times;</button>
+      </div>
+      <div id="studentProfileBody">
+        <p style="color:var(--text-muted);">Loading student transcript...</p>
+      </div>
+      <div class="form-actions" style="justify-content:flex-end;">
+        <button type="button" class="btn outline" onclick="window.print()">🖨️ Print</button>
+        <button type="button" class="btn primary" onclick="closeStudentProfileModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Institutional Sign-In -->
+  <div class="modal-overlay" id="loginModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>🔐 Sign In to Student Management System</h3>
+        <button class="close-modal-btn" id="closeLoginModalBtn" onclick="closeLoginModal()">&times;</button>
+      </div>
+      <form id="loginForm">
+        <div class="form-grid">
+          <div class="form-group full-width">
+            <label for="loginEmail">Institutional Email *</label>
+            <input type="email" id="loginEmail" placeholder="e.g. admin@sms.edu" required>
+          </div>
+          <div class="form-group full-width">
+            <label for="loginPassword">Password *</label>
+            <input type="password" id="loginPassword" placeholder="Enter password" required>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn primary" style="width:100%;">Sign In</button>
+        </div>
+      </form>
+      <div class="demo-login-box">
+        <p class="demo-login-title">Quick Internship Demo Accounts (password: <code>password123</code>)</p>
+        <div class="demo-login-pills">
+          <button type="button" class="action-btn edit-btn" onclick="demoSignIn('admin@sms.edu')">👑 Admin</button>
+          <button type="button" class="action-btn edit-btn" onclick="demoSignIn('registrar@sms.edu')">📋 Registrar</button>
+          <button type="button" class="action-btn grade-btn" onclick="demoSignIn('teacher.smith@sms.edu')">👨‍🏫 Teacher</button>
+          <button type="button" class="action-btn restore-btn" onclick="demoSignIn('head.se@sms.edu')">🏛️ Dept Head</button>
+          <button type="button" class="action-btn edit-btn" onclick="demoSignIn('student.abebe@sms.edu')">🎓 Student</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer"></div>
+
+  <button id="backToTopBtn" class="back-to-top" type="button" aria-label="Back to top" title="Back to top">↑</button>
+
+  <footer>
+    <p>Student Management System (SMS) | University Internship Portfolio Project</p>
+    <p style="margin-top:6px; font-size:12px; opacity:0.7;">Powered by HTML, CSS, JavaScript, Node.js & PostgreSQL</p>
+  </footer>
+
+  <script src="js/api.js?v=20261205"></script>
+  <script src="js/app.js?v=20261205"></script>
+</body>
+</html>
